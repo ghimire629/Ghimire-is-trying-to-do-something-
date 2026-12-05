@@ -1,0 +1,332 @@
+# Ghimire-is-trying-to-do-something-
+Let's start my new journey 
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Yudan Game Studio</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101526;color:white;font-family:Arial;text-align:center;padding:14px}
+h1{color:#61e7ff}
+h2{color:#ffd166}
+section{background:#1b2942;padding:16px;margin:18px auto;border-radius:16px;max-width:520px}
+button,select{padding:11px;margin:5px;border:0;border-radius:9px;font-size:15px}
+button{background:#304667;color:white;cursor:pointer}
+button:active{background:#087eaa}
+button:disabled{opacity:.5}
+#chess{display:grid;grid-template-columns:repeat(8,1fr);max-width:400px;margin:15px auto}
+.square{aspect-ratio:1;font-size:clamp(20px,7vw,40px);padding:0;margin:0;border-radius:0}
+.light{background:#f0d9b5;color:#222}
+.dark{background:#779656;color:#222}
+.selected{background:#f4d03f!important}
+.possible{box-shadow:inset 0 0 0 5px #30d5a0}
+#ttt{display:grid;grid-template-columns:repeat(3,1fr);max-width:310px;margin:15px auto;gap:7px}
+.tcell{aspect-ratio:1;font-size:48px;margin:0}
+#memory{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:330px;margin:15px auto}
+.card{aspect-ratio:1;font-size:32px;margin:0}
+canvas{background:#080f1c;border:3px solid #61e7ff;border-radius:10px;width:min(90vw,360px);height:auto;touch-action:none}
+.small{color:#b9c8df;font-size:13px}
+</style>
+</head>
+<body>
+
+<h1>🎮 YUDAN GAME STUDIO</h1>
+<p>Play • Challenge • Enjoy</p>
+
+<section>
+<h2>♟️ CHESS</h2>
+<select id="chessMode">
+<option value="friend">Two Players</option>
+<option value="bot">Play with Bot</option>
+</select>
+<select id="chessLevel">
+<option value="easy">Easy Bot</option>
+<option value="medium">Medium Bot</option>
+<option value="hard">Hard Bot</option>
+</select>
+<p id="chessStatus">White's turn</p>
+<div id="chess"></div>
+<button onclick="newChess()">New Game</button>
+<button onclick="undoChess()">Undo</button>
+<p class="small">Tap a piece to see its legal moves. Tap a highlighted square to move.</p>
+</section>
+
+<section>
+<h2>⭕ TIC TAC TOE ❌</h2>
+<select id="tttMode">
+<option value="bot">Play with Bot</option>
+<option value="friend">Two Players</option>
+</select>
+<select id="tttLevel">
+<option value="easy">Easy</option>
+<option value="medium">Medium</option>
+<option value="hard">Hard</option>
+</select>
+<p id="tttStatus">Your turn: X</p>
+<div id="ttt"></div>
+<button onclick="newTTT()">Restart</button>
+</section>
+
+<section>
+<h2>🐍 SNAKE GAME</h2>
+<p id="snakeScore">Score: 0</p>
+<canvas id="snake" width="360" height="360"></canvas>
+<p>Use arrow keys or swipe on your screen.</p>
+<button onclick="startSnake()">Start / Restart</button>
+</section>
+
+<section>
+<h2>🧠 MEMORY MATCH</h2>
+<p id="memoryStatus">Find matching pairs!</p>
+<div id="memory"></div>
+<button onclick="newMemory()">Restart Game</button>
+</section>
+
+<footer class="small">© 2026 Yudan Game Studio</footer>
+
+<script>
+// CHESS
+let chessGame,selected=null,legalSquares=[],chessHistory=[];
+const chessBoard=document.getElementById("chess");
+const symbols={wp:"♙",wr:"♖",wn:"♘",wb:"♗",wq:"♕",wk:"♔",bp:"♟",br:"♜",bn:"♞",bb:"♝",bq:"♛",bk:"♚"};
+
+function newChess(){
+if(typeof Chess==="undefined"){
+document.getElementById("chessStatus").textContent="Chess library unavailable. Check internet connection.";
+return;
+}
+chessGame=new Chess();selected=null;chessHistory=[];drawChess();
+}
+function drawChess(){
+chessBoard.innerHTML="";
+let files="abcdefgh";
+for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+let sq=files[c]+(8-r),piece=chessGame.get(sq);
+let b=document.createElement("button");
+b.className="square "+((r+c)%2?"dark":"light");
+b.textContent=piece?symbols[piece.color+piece.type]:"";
+if(sq===selected)b.classList.add("selected");
+if(legalSquares.includes(sq))b.classList.add("possible");
+b.onclick=()=>clickChess(sq);
+chessBoard.appendChild(b);
+}
+let status=chessGame.isCheckmate()?"Checkmate! "+(chessGame.turn()==="w"?"Black":"White")+" wins!":
+chessGame.isDraw()?"Game drawn!":
+chessGame.isCheck()?"Check! "+(chessGame.turn()==="w"?"White":"Black")+" to move":
+(chessGame.turn()==="w"?"White":"Black")+" to move";
+document.getElementById("chessStatus").textContent=status;
+}
+function clickChess(sq){
+if(chessGame.game_over())return;
+if(chessGame.turn()==="b"&&document.getElementById("chessMode").value==="bot")return;
+if(selected&&legalSquares.includes(sq)){
+let move=chessGame.move({from:selected,to:sq,promotion:"q"});
+selected=null;legalSquares=[];drawChess();
+if(move&&document.getElementById("chessMode").value==="bot"&&!chessGame.game_over())setTimeout(chessBot,350);
+return;
+}
+let p=chessGame.get(sq);
+if(p&&p.color===chessGame.turn()){
+selected=sq;
+legalSquares=chessGame.moves({square:sq,verbose:true}).map(m=>m.to);
+}else{selected=null;legalSquares=[];}
+drawChess();
+}
+function chessBot(){
+if(chessGame.game_over())return;
+let moves=chessGame.moves({verbose:true});
+if(!moves.length)return;
+let level=document.getElementById("chessLevel").value;
+let chosen;
+if(level==="easy"){
+chosen=moves[Math.floor(Math.random()*moves.length)];
+}else{
+let scored=moves.map(m=>{
+chessGame.move(m);
+let score=chessGame.isCheckmate()?10000:chessGame.isCheck()?2:0;
+if(m.captured)score+=({p:10,n:30,b:30,r:50,q:90,k:100}[m.captured]||0);
+chessGame.undo();
+return {m,score};
+});
+scored.sort((a,b)=>b.score-a.score);
+chosen=level==="hard"?scored[0].m:scored[Math.floor(Math.random()*Math.min(5,scored.length))].m;
+}
+chessGame.move({from:chosen.from,to:chosen.to,promotion:"q"});
+selected=null;legalSquares=[];drawChess();
+}
+function undoChess(){
+if(!chessGame)return;
+chessGame.undo();
+if(document.getElementById("chessMode").value==="bot"&&chessGame.turn()==="b")chessGame.undo();
+selected=null;legalSquares=[];drawChess();
+}
+newChess();
+
+// TIC TAC TOE
+let cells=Array(9).fill(""),turn="X",tttOver=false;
+const wins=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+function newTTT(){
+cells=Array(9).fill("");turn="X";tttOver=false;
+document.getElementById("tttStatus").textContent="Your turn: X";
+drawTTT();
+}
+function drawTTT(){
+let b=document.getElementById("ttt");b.innerHTML="";
+cells.forEach((v,i)=>{
+let x=document.createElement("button");x.className="tcell";x.textContent=v;
+x.onclick=()=>tttMove(i);b.appendChild(x);
+});
+}
+function checkTTT(){
+for(let line of wins)if(cells[line[0]]&&line.every(i=>cells[i]===cells[line[0]])){
+tttOver=true;line.forEach(i=>document.getElementById("ttt").children[i].style.background="#087f66");
+document.getElementById("tttStatus").textContent=cells[line[0]]+" wins! 🎉";return true;
+}
+if(!cells.includes("")){
+tttOver=true;document.getElementById("tttStatus").textContent="Draw!";return true;
+}
+return false;
+}
+function tttMove(i){
+if(tttOver||cells[i])return;
+cells[i]=turn;drawTTT();
+if(checkTTT())return;
+turn=turn==="X"?"O":"X";
+if(turn==="O"&&document.getElementById("tttMode").value==="bot"){
+document.getElementById("tttStatus").textContent="Bot thinking...";
+setTimeout(tttBot,250);
+}else document.getElementById("tttStatus").textContent="Turn: "+turn;
+}
+function tttBot(){
+if(tttOver)return;
+let empty=cells.map((v,i)=>v===""?i:-1).filter(i=>i>=0);
+let level=document.getElementById("tttLevel").value;
+let choice;
+function winning(p){
+for(let i of empty){cells[i]=p;let w=wins.some(l=>l.every(j=>cells[j]===p));cells[i]="";if(w)return i;}
+return -1;
+}
+if(level==="easy")choice=empty[Math.floor(Math.random()*empty.length)];
+else{
+choice=winning("O");
+if(choice<0)choice=winning("X");
+if(choice<0&&level==="hard"){
+let best=-Infinity;
+for(let i of empty){
+cells[i]="O";let score=minimax("X");cells[i]="";
+if(score>best){best=score;choice=i;}
+}
+}
+if(choice<0)choice=[4,0,2,6,8,1,3,5,7].find(i=>cells[i]==="");
+}
+cells[choice]="O";drawTTT();
+if(checkTTT())return;
+turn="X";document.getElementById("tttStatus").textContent="Your turn: X";
+}
+function minimax(player){
+let winner=wins.find(l=>l.every(i=>cells[i]&&cells[i]===cells[l[0]]));
+if(winner)return cells[winner[0]]==="O"?10:-10;
+if(!cells.includes(""))return 0;
+let best=player==="O"?-Infinity:Infinity;
+for(let i=0;i<9;i++)if(!cells[i]){
+cells[i]=player;
+let s=minimax(player==="O"?"X":"O");
+cells[i]="";
+best=player==="O"?Math.max(best,s):Math.min(best,s);
+}
+return best;
+}
+document.getElementById("tttMode").onchange=newTTT;
+document.getElementById("tttLevel").onchange=newTTT;
+newTTT();
+
+// SNAKE
+const canvas=document.getElementById("snake"),ctx=canvas.getContext("2d");
+let snake=[],food={},dx=20,dy=0,snakeTimer=null,snakeAlive=false,score=0;
+function startSnake(){
+clearInterval(snakeTimer);
+snake=[{x:160,y:180},{x:140,y:180},{x:120,y:180}];
+dx=20;dy=0;score=0;snakeAlive=true;
+placeFood();drawSnake();
+document.getElementById("snakeScore").textContent="Score: 0";
+snakeTimer=setInterval(snakeStep,130);
+}
+function placeFood(){
+food={x:Math.floor(Math.random()*18)*20,y:Math.floor(Math.random()*18)*20};
+if(snake.some(p=>p.x===food.x&&p.y===food.y))placeFood();
+}
+function drawSnake(){
+ctx.clearRect(0,0,360,360);
+ctx.fillStyle="#ff5757";ctx.fillRect(food.x,food.y,18,18);
+snake.forEach((p,i)=>{ctx.fillStyle=i?"#48c98a":"#61e7ff";ctx.fillRect(p.x,p.y,18,18);});
+}
+function snakeStep(){
+if(!snakeAlive)return;
+let head={x:snake[0].x+dx,y:snake[0].y+dy};
+if(head.x<0||head.x>=360||head.y<0||head.y>=360||snake.some(p=>p.x===head.x&&p.y===head.y)){
+snakeAlive=false;clearInterval(snakeTimer);alert("Game over! Score: "+score);return;
+}
+snake.unshift(head);
+if(head.x===food.x&&head.y===food.y){score+=10;placeFood();}
+else snake.pop();
+document.getElementById("snakeScore").textContent="Score: "+score;
+drawSnake();
+}
+document.addEventListener("keydown",e=>{
+let k=e.key;
+if(k==="ArrowUp"&&dy!==20){dx=0;dy=-20}
+if(k==="ArrowDown"&&dy!==-20){dx=0;dy=20}
+if(k==="ArrowLeft"&&dx!==20){dx=-20;dy=0}
+if(k==="ArrowRight"&&dx!==-20){dx=20;dy=0}
+});
+let touchStart=null;
+canvas.addEventListener("touchstart",e=>{touchStart={x:e.touches[0].clientX,y:e.touches[0].clientY};},{passive:true});
+canvas.addEventListener("touchend",e=>{
+if(!touchStart)return;
+let x=e.changedTouches[0].clientX-touchStart.x,y=e.changedTouches[0].clientY-touchStart.y;
+if(Math.abs(x)>Math.abs(y)){if(x>0&&dx!==-20){dx=20;dy=0}else if(x<0&&dx!==20){dx=-20;dy=0}}
+else{if(y>0&&dy!==-20){dx=0;dy=20}else if(y<0&&dy!==20){dx=0;dy=-20}}
+touchStart=null;
+},{passive:true});
+
+// MEMORY MATCH
+const emojis=["🐶","🐱","🦁","🐼","🐸","🐵","🦊","🐰"];
+let cards=[],flipped=[],matched=0,lock=false;
+function newMemory(){
+cards=[...emojis,...emojis].sort(()=>Math.random()-.5);
+flipped=[];matched=0;lock=false;
+document.getElementById("memoryStatus").textContent="Find all 8 pairs!";
+drawMemory();
+}
+function drawMemory(){
+let box=document.getElementById("memory");box.innerHTML="";
+cards.forEach((v,i)=>{
+let b=document.createElement("button");b.className="card";
+b.textContent=flipped.includes(i)||matchedCards.includes(i)?v:"❔";
+b.onclick=()=>flipCard(i);box.appendChild(b);
+});
+}
+let matchedCards=[];
+function flipCard(i){
+if(lock||flipped.includes(i)||matchedCards.includes(i))return;
+flipped.push(i);drawMemory();
+if(flipped.length===2){
+lock=true;
+if(cards[flipped[0]]===cards[flipped[1]]){
+matchedCards.push(...flipped);matched+=2;flipped=[];lock=false;
+document.getElementById("memoryStatus").textContent="Matches: "+matched/2+" / 8";
+if(matched===16)document.getElementById("memoryStatus").textContent="You won! 🎉";
+drawMemory();
+}else setTimeout(()=>{flipped=[];lock=false;drawMemory();},800);
+}
+}
+const oldNewMemory=newMemory;
+newMemory=function(){matchedCards=[];oldNewMemory();};
+newMemory();
+</script>
+</body>
+</html>
